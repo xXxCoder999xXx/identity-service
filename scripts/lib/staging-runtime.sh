@@ -21,6 +21,7 @@
 #   staging_health             Health ueber nginx
 #   staging_container_ids      Container des Projekts per Label
 #   staging_remove_lego_oneoffs  Einmal-Container von lego entfernen
+#   STAGING_LEGO_RUN_ARGS      gemeinsamer Anfang jedes "lego run" (E-5-210)
 #   staging_valid_ref          Referenz "NAME@sha256:<64 hex>"
 #   staging_read_current       setzt STAGING_CURRENT_COMMIT aus STATE_DIR/current
 #   staging_release_ref        Referenz aus deploy/staging.json (E-5-182)
@@ -38,6 +39,29 @@ readonly STAGING_COMPOSE_PROJECT="identity-service-staging"
 readonly STAGING_API_SERVICE="api"
 readonly STAGING_HEALTH_ATTEMPTS=12
 readonly STAGING_HEALTH_DELAY_SECONDS=5
+
+# Gemeinsamer Anfang jedes "lego run" (Erst-Zertifikat im Deploy, taegliche
+# Erneuerung): Konto und Zertifikate unter /data, Bedingungen angenommen
+# (E-5-199), Name "edge" (E-5-82). Der Aufrufer ergaenzt nur seine
+# Pruefungsart (Standalone bzw. Webroot), --domains und gegebenenfalls
+# --renew-force. Keine E-Mail (E-5-66).
+#
+# --no-random-sleep (E-5-210): Ohne Terminal (compose run -T) schlaeft lego
+# vor jeder echten Erneuerung zufaellig 0 bis 8 Minuten (gelesen in v5.6.0,
+# cmd/cmd_run_renew.go:360-372, und unveraendert in v5.9.0,
+# cmd/internal/clock/renewclock.go:87-98). Die Zeitgrenze fuer lego ist
+# 300 s; rund drei von acht Erneuerungen endeten so mit timeout (Exit 5
+# bzw. 13). Die
+# Streuung bei Let's Encrypt uebernimmt der Timer (RandomizedDelaySec=1h,
+# E-5-208), das Zeitbudget der Units bleibt unveraendert, und die Sperre
+# des Deploys wird nicht beim Schlafen gehalten. Bewusst gegen den Hinweis
+# in der Hilfe von lego ("not recommended ... automated"): Dessen Zweck,
+# Clients nicht zur selben Minute anklopfen zu lassen, erfuellt der Timer
+# mit einer Stunde Spanne; das Erst-Zertifikat ist ein einmaliger Lauf.
+# Nicht gesetzt: --ari-wait-to-renew-duration (Standard 0, kein Warten auf
+# das ARI-Fenster). Beim Update von lego beide Stellen im Quellcode erneut
+# pruefen: Die Tests ersetzen lego und sehen ein geaendertes Verhalten nicht.
+readonly -a STAGING_LEGO_RUN_ARGS=(run --path /data --accept-tos --no-random-sleep --cert.name edge)
 
 # staging_require_rootless
 # Rueckgabe 0 nur, wenn der Daemon hinter DOCKER_HOST rootless laeuft

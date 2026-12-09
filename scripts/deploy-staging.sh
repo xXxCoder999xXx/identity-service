@@ -335,7 +335,11 @@ done
 # Probelauf (Sitzung 34): Ein Staging-Zertifikat bestuende die Health
 # nicht, ein Fehlschlag kostet laut Rate-Limits hoechstens eine Stunde.
 # Keine E-Mail (E-5-66: keine oeffentliche Adresse), Schluesseltyp Standard
-# (EC256), Name "edge" (E-5-82), Domain aus lib/staging-runtime.sh.
+# (EC256), Name "edge" (E-5-82), Domain aus lib/staging-runtime.sh. Der
+# gemeinsame Anfang des Aufrufs, auch --no-random-sleep, steht in
+# STAGING_LEGO_RUN_ARGS (E-5-210): Liegt im Volume schon ein faelliges
+# Zertifikat, nimmt lego den Weg der Erneuerung und schliefe sonst bis zu
+# 8 Minuten.
 #
 # Zeitbudget (E-5-189, TimeoutStartSec 45 min): 3 x 30 s docker ps, 310 s
 # lego, 60 s docker rm; zusammen mit dem Rest rund 38 Minuten.
@@ -356,8 +360,8 @@ if [ "${decision}" = "first" ]; then
     timeout --kill-after=10 300 docker compose -p "${STAGING_COMPOSE_PROJECT}" --project-directory "${new_dir}" \
     -f "${new_dir}/compose.yaml" -f "${new_dir}/compose.staging.yaml" --profile acme \
     run --rm -T --pull never --publish 0.0.0.0:80:8080 lego \
-    run --path /data --accept-tos --http --http.address :8080 \
-    --cert.name edge --domains "${STAGING_SERVER_NAME}" || lego_code=$?
+    "${STAGING_LEGO_RUN_ARGS[@]}" --http --http.address :8080 \
+    --domains "${STAGING_SERVER_NAME}" || lego_code=$?
   # Immer aufraeumen, auch nach Erfolg: Ob "run --rm" nach einem Abbruch
   # durch timeout den Container entfernt, ist nicht gemessen. Entfernt
   # werden nur Einmal-Container von lego in diesem Projekt (Labels, nicht

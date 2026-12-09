@@ -172,11 +172,13 @@ echo "nginx-Container ${nginx_id:0:12}"
 
 # --- 4. lego ---------------------------------------------------------------------
 # Webroot statt Standalone: nginx beantwortet die Pruefung aus dem Volume
-# acme-webroot (E-5-83); lego braucht keinen Port. Keine E-Mail (E-5-66),
-# Name "edge" (E-5-82), Konto aus dem Volume (CAA accounturi).
+# acme-webroot (E-5-83); lego braucht keinen Port. Konto aus dem Volume
+# (CAA accounturi). Gemeinsamer Anfang mit dem Erst-Zertifikat, auch ohne
+# Zufallsverzoegerung: STAGING_LEGO_RUN_ARGS in lib/staging-runtime.sh
+# (E-5-210).
 echo "== lego"
-lego_args=(run --path /data --accept-tos --http --http.webroot /webroot
-  --cert.name edge --domains "${STAGING_SERVER_NAME}")
+lego_args=("${STAGING_LEGO_RUN_ARGS[@]}" --http --http.webroot /webroot
+  --domains "${STAGING_SERVER_NAME}")
 [ "${force}" = "no" ] || lego_args+=(--renew-force)
 lego_code=0
 API_IMAGE="${api_ref}" NGINX_IMAGE="${nginx_ref}" LEGO_IMAGE="${lego_ref}" \
