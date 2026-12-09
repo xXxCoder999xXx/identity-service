@@ -197,7 +197,7 @@ ping_is() {
   n="$(grep -c '^ping ' "${FAKE_LOG}" || true)"
   if [ "${n}" = "1" ] && grep -qF -- "ping $2 | $3" "${FAKE_LOG}"; then ok "$1"; else bad "$1: erwartet ein Ping '$2 | $3'"; grep '^ping ' "${FAKE_LOG}" | sed 's/^/  /'; fi
 }
-lego_cmd="--profile acme run --rm -T --pull never lego run --path /data --accept-tos --http --http.webroot /webroot --cert.name edge --domains staging.example.test"
+lego_cmd="--profile acme run --rm -T --pull never lego run --path /data --accept-tos --no-random-sleep --cert.name edge --http --http.webroot /webroot --domains staging.example.test"
 
 # =============================================================================
 echo "== Erfolg"
@@ -207,6 +207,8 @@ has "lego ueber den Webroot, Name edge, Domain vom Server" "${lego_cmd} |"
 has "Compose aus current mit festem Projektnamen" "compose -p identity-service-staging --project-directory ${rel} -f ${rel}/compose.yaml -f ${rel}/compose.staging.yaml"
 has "Digests aus current/deploy/staging.json" "API_IMAGE=${api_ref} NGINX_IMAGE=${nginx_ref} LEGO_IMAGE=${lego_ref}"
 hasnt "ohne Zwang kein --renew-force" "--renew-force"
+has "lego ohne eigene Zufallsverzoegerung (Streuung macht der Timer)" "lego run --path /data --accept-tos --no-random-sleep "
+hasnt "lego wartet nicht auf das ARI-Fenster" "--ari-wait-to-renew-duration"
 hasnt "kein Port (Webroot statt Standalone)" "--publish"
 hasnt "keine E-Mail (E-5-66)" "--email"
 hasnt "kein Token, kein Login" "docker login"
@@ -229,6 +231,7 @@ fi
 reset
 renew "von Hand mit --force" 0 "nginx neu geladen" "${sd}" "--force"
 has "--force wird zu --renew-force" "${lego_cmd} --renew-force |"
+has "--force: ebenfalls ohne Zufallsverzoegerung" "lego run --path /data --accept-tos --no-random-sleep "
 
 echo "== Voraussetzungen (Exit 2)"
 reset
