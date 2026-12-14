@@ -30,7 +30,7 @@ RUN dotnet publish src/IdentityService.Api/IdentityService.Api.csproj \
     -o /app/publish
 
 # ---- Runtime-Stage ----
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled@sha256:bcdfe6b8e923ad3d05f01dfa805ab97c99d742823ce030856002a6db38122712 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled@sha256:2721816bf06e13da5a162a9e3ee759ae475697f75730e25cca647976034896e0 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 USER $APP_UID
